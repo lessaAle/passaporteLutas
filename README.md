@@ -13,6 +13,16 @@ Começa pelo **muay thai**, mas já aceita kickboxing, K-1, MMA, boxe e jiu-jits
 - O rascunho fica salvo no aparelho (localStorage): o atleta volta depois, atualiza o cartel e gera de novo.
 - No celular, o botão **Enviar** abre o menu de compartilhar (WhatsApp etc.) com o PDF anexado.
 
+## Arte para redes sociais
+
+Além do PDF, o atleta gera uma **arte** com a foto de corpo inteiro, nome, apelido, equipe, cartel,
+categoria e ficha (peso, altura, envergadura, base), em dois formatos:
+
+- **Story** 1080×1920 (Instagram/WhatsApp status)
+- **Post** 1080×1350 (feed do Instagram)
+
+Também é gerada no navegador (canvas), com a fonte Bebas Neue (licença OFL, em `public/fonts`).
+
 ## O que vai no PDF
 
 - Foto de rosto e de corpo inteiro (recorte e compressão automáticos)
@@ -32,7 +42,9 @@ src/
   components/passport-form.tsx formulário, rascunho local e geração do PDF
   lib/passport-pdf.tsx         layout do PDF (@react-pdf/renderer)
   lib/domain.ts                tipos, modalidades, cálculo de idade/cartel, validação
+  lib/poster.ts                arte para redes sociais (Story e Post)
   lib/image.ts                 recorte/compressão das fotos no navegador
+public/fonts/                  fonte Bebas Neue (OFL) usada na arte
 ```
 
 ## Rodar

@@ -15,6 +15,7 @@ import {
   type PassportData,
 } from "@/lib/domain";
 import { PHOTO_FORMATS, preparePhoto, type PhotoKind } from "@/lib/image";
+import { POSTER_FORMATS, type PosterFormat } from "@/lib/poster";
 
 const STORAGE_KEY = "passaporte-lutador:v1";
 
@@ -35,6 +36,9 @@ export default function PassportForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [pdf, setPdf] = useState<{ url: string; file: File } | null>(null);
+  const [posterFormat, setPosterFormat] = useState<PosterFormat>("story");
+  const [poster, setPoster] = useState<{ url: string; file: File } | null>(null);
+  const [posterError, setPosterError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   // carrega o rascunho depois de montar (evita divergência com o HTML do servidor)
@@ -56,6 +60,7 @@ export default function PassportForm() {
     setD((prev) => ({ ...prev, [k]: v }));
     if (errors[k as string]) setErrors((e) => ({ ...e, [k]: "" }));
     if (pdf) setPdf(null); // dados mudaram: o PDF antigo fica desatualizado
+    if (poster) setPoster(null);
   };
   const bind = (k: keyof PassportData) => ({
     name: k,
@@ -130,9 +135,9 @@ export default function PassportForm() {
     }
   }
 
-  async function share() {
-    if (!pdf) return;
-    const data = { files: [pdf.file], title: "Passaporte de Luta" };
+  async function share(item: { url: string; file: File } | null) {
+    if (!item) return;
+    const data = { files: [item.file], title: "Passaporte de Luta" };
     if (navigator.canShare?.(data)) {
       try {
         await navigator.share(data);
@@ -140,7 +145,33 @@ export default function PassportForm() {
         /* usuário cancelou */
       }
     } else {
-      window.open(pdf.url, "_blank");
+      window.open(item.url, "_blank");
+    }
+  }
+
+  // ----- arte para redes sociais -----
+  async function generatePoster(format: PosterFormat = posterFormat) {
+    setPosterError(null);
+    if (d.fullName.trim().length < 3) {
+      setPosterError("Preencha o nome completo para gerar a arte.");
+      return;
+    }
+    if (!d.photoBody && !d.photoFace) {
+      setPosterError("Adicione a foto de corpo inteiro (lá em cima, em Fotos) para gerar a arte.");
+      document.getElementById("photoBody")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setBusy("Gerando arte...");
+    try {
+      const { drawPoster, posterFileName } = await import("@/lib/poster");
+      const blob = await drawPoster(d, format);
+      if (poster) URL.revokeObjectURL(poster.url);
+      setPoster({ url: URL.createObjectURL(blob), file: new File([blob], posterFileName(d, format), { type: "image/png" }) });
+    } catch (e) {
+      console.error(e);
+      setPosterError("Não foi possível gerar a arte. Tente novamente.");
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -512,7 +543,7 @@ export default function PassportForm() {
               Baixar PDF
             </a>
             {canShareFiles && (
-              <button type="button" className="btn secondary" onClick={share}>
+              <button type="button" className="btn secondary" onClick={() => share(pdf)}>
                 Enviar (WhatsApp…)
               </button>
             )}
@@ -522,6 +553,51 @@ export default function PassportForm() {
           </div>
         </div>
       )}
+
+      <section className="card poster-card">
+        <h2>Arte para Instagram e WhatsApp</h2>
+        <p className="meta">
+          Usa a foto de corpo inteiro, o nome, a equipe, o cartel e a ficha.
+          {!d.photoBody && d.photoFace && " Sem foto de corpo inteiro, usamos a de rosto."}
+        </p>
+        <div className="chips">
+          {(Object.keys(POSTER_FORMATS) as PosterFormat[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={`chip ${posterFormat === f ? "active" : ""}`}
+              onClick={() => {
+                setPosterFormat(f);
+                if (poster) generatePoster(f);
+              }}
+            >
+              {POSTER_FORMATS[f].label}
+            </button>
+          ))}
+        </div>
+        {posterError && <p className="error">{posterError}</p>}
+        {poster && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={`poster-preview ${posterFormat}`} src={poster.url} alt="Prévia da arte" />
+        )}
+        <div className="actions">
+          <button type="button" className="btn" disabled={!!busy} onClick={() => generatePoster()}>
+            {poster ? "Gerar de novo" : "Gerar arte"}
+          </button>
+          {poster && (
+            <>
+              <a className="btn secondary" href={poster.url} download={poster.file.name}>
+                Baixar imagem
+              </a>
+              {canShareFiles && (
+                <button type="button" className="btn secondary" onClick={() => share(poster)}>
+                  Enviar
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </section>
 
       <p className="meta privacy">
         🔒 Seus dados ficam só neste aparelho: nada é enviado para servidor. O rascunho fica salvo aqui para você

@@ -6,7 +6,7 @@
  */
 export const PHOTO_FORMATS = {
   face: { width: 600, height: 750, label: "Foto de rosto" }, // 4:5
-  body: { width: 600, height: 900, label: "Foto de corpo inteiro" }, // 2:3
+  body: { width: 800, height: 1200, label: "Foto de corpo inteiro" }, // 2:3 (usada também na arte)
 } as const;
 
 export type PhotoKind = keyof typeof PHOTO_FORMATS;

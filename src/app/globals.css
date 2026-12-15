@@ -59,3 +59,12 @@ button.link.danger { color: #f87171; }
 .card { background: var(--card); border: 1px solid var(--ok); border-radius: 16px; padding: 20px; }
 .card h2 { margin: 0 0 12px; color: var(--ok); font-size: 1.1rem; }
 .privacy { text-align: center; margin-top: 8px; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: .9rem; }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.poster-card { border-color: var(--line); display: flex; flex-direction: column; gap: 14px; }
+.poster-card h2 { color: var(--text); margin: 0; }
+.poster-preview { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); }
+.poster-preview.story { max-width: 320px; }
+.poster-preview.post { max-width: 420px; }
