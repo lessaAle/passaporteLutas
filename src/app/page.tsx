@@ -1,40 +1,13 @@
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import PassportForm from "@/components/passport-form";
 
-export default async function Home() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+export default function Home() {
   return (
     <main className="container">
-      <h1>Seu cartel, sua história, um link só.</h1>
+      <h1>Passaporte de Luta</h1>
       <p className="meta">
-        Crie seu passaporte de luta uma vez e use em todos os eventos — sem mandar foto e cartel pelo WhatsApp a cada
-        inscrição. Começando pelo muay thai.
+        Preencha seus dados, cartel e contatos de emergência e gere um PDF pronto para mandar na inscrição do evento.
       </p>
-      <ul>
-        <li>Cartel separado por nível: amador, semipro e pro.</li>
-        <li>Lutas confirmadas pelo evento ganham selo de verificação.</li>
-        <li>Compartilhe o link no WhatsApp ou baixe o PDF com QR code.</li>
-        <li>Organizadores recebem as inscrições já padronizadas, com filtros por nível e categoria.</li>
-        <li>Seus dados privados só aparecem para o organizador do evento em que você se inscrever.</li>
-      </ul>
-      <div className="actions">
-        {user ? (
-          <Link className="btn" href="/painel">
-            Meu painel
-          </Link>
-        ) : (
-          <Link className="btn" href="/entrar?next=/cadastro">
-            Criar meu passaporte
-          </Link>
-        )}
-        <Link className="btn secondary" href="/organizador">
-          Sou organizador
-        </Link>
-      </div>
+      <PassportForm />
     </main>
   );
 }
