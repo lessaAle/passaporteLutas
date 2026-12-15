@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Rotas que exigem login. */
-const PROTECTED = ["/cadastro", "/painel"];
+const PROTECTED = ["/cadastro", "/painel", "/organizador"];
 
 /**
  * Roda antes de cada requisição: renova a sessão do Supabase (cookies)

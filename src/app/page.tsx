@@ -18,6 +18,7 @@ export default async function Home() {
         <li>Cartel separado por nível: amador, semipro e pro.</li>
         <li>Lutas confirmadas pelo evento ganham selo de verificação.</li>
         <li>Compartilhe o link no WhatsApp ou baixe o PDF com QR code.</li>
+        <li>Organizadores recebem as inscrições já padronizadas, com filtros por nível e categoria.</li>
         <li>Seus dados privados só aparecem para o organizador do evento em que você se inscrever.</li>
       </ul>
       <div className="actions">
@@ -30,6 +31,9 @@ export default async function Home() {
             Criar meu passaporte
           </Link>
         )}
+        <Link className="btn secondary" href="/organizador">
+          Sou organizador
+        </Link>
       </div>
     </main>
   );

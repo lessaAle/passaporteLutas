@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrors, recordEntrySchema } from "@/lib/validation";
 
-export type RecordFormState = { ok: boolean; errors: Record<string, string>; nonce: number };
+export type RecordFormState = { ok: boolean; errors: Record<string, string>; nonce: number; values?: Record<string, string> };
 
 async function myAthleteId() {
   const supabase = await createClient();
@@ -22,7 +22,8 @@ export async function addRecord(_prev: RecordFormState, formData: FormData): Pro
   if (!athleteId) return { ok: false, errors: { _: "Crie seu passaporte primeiro." }, nonce: Date.now() };
 
   const parsed = recordEntrySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), nonce: Date.now() };
+  if (!parsed.success)
+    return { ok: false, errors: fieldErrors(parsed.error), nonce: Date.now(), values: Object.fromEntries([...formData.entries()].map(([k, v]) => [k, String(v)])) };
   const d = parsed.data;
 
   const { error } = await supabase.from("record_entries").insert({

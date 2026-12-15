@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getSession, isOrganizer } from "@/lib/auth";
+import { STATUS_LABEL, formatDate, type RegistrationStatus } from "@/lib/events";
 import { passportUrl } from "@/lib/passport";
 import { LEVEL_LABEL, VERIFICATION_LABEL, formatRecord, type RecordEntry, type RecordSummary } from "@/lib/domain";
 import { deleteRecord } from "./actions";
@@ -12,11 +13,13 @@ const RESULT = { vitoria: "V", derrota: "D", empate: "E", sem_resultado: "SR" } 
 
 export default async function PainelPage({ searchParams }: { searchParams: Promise<{ salvo?: string }> }) {
   const { salvo } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user, role } = await getSession();
   if (!user) redirect("/entrar?next=/painel");
+  const organizerLink = isOrganizer(role) && (
+    <Link className="btn secondary" href="/organizador">
+      Área do organizador
+    </Link>
+  );
 
   const { data: athlete } = await supabase
     .from("athletes")
@@ -29,15 +32,18 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       <main className="container narrow">
         <h1>Bem-vindo!</h1>
         <p>Você ainda não tem um passaporte de luta.</p>
-        <Link className="btn" href="/cadastro">
-          Criar meu passaporte
-        </Link>
+        <div className="actions">
+          <Link className="btn" href="/cadastro">
+            Criar meu passaporte
+          </Link>
+          {organizerLink}
+        </div>
         <SignOut />
       </main>
     );
   }
 
-  const [{ data: records }, { data: fights }, { data: methods }, { data: mod }] = await Promise.all([
+  const [{ data: records }, { data: fights }, { data: methods }, { data: mod }, { data: regs }] = await Promise.all([
     supabase.from("athlete_records").select("*").eq("athlete_id", athlete.id).returns<RecordSummary[]>(),
     supabase
       .from("record_entries")
@@ -52,6 +58,20 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       .eq("athlete_id", athlete.id)
       .eq("modality_id", "muay_thai")
       .maybeSingle(),
+    supabase
+      .from("event_registrations")
+      .select("id, status, level, declared_weight_kg, events(name, slug, event_date)")
+      .eq("athlete_id", athlete.id)
+      .order("created_at", { ascending: false })
+      .returns<
+        {
+          id: string;
+          status: RegistrationStatus;
+          level: string;
+          declared_weight_kg: number;
+          events: { name: string; slug: string; event_date: string } | null;
+        }[]
+      >(),
   ]);
 
   const methodLabel = new Map((methods ?? []).map((m) => [m.id as string, m.label as string]));
@@ -81,6 +101,25 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
           </Link>
         </div>
       </section>
+
+      {organizerLink && <div className="actions">{organizerLink}</div>}
+
+      {(regs ?? []).length > 0 && (
+        <section className="card">
+          <h2>Minhas inscrições</h2>
+          <ul className="simple-list">
+            {regs!.map((r) => (
+              <li key={r.id}>
+                <Link href={`/e/${r.events?.slug}`}>
+                  <strong>{r.events?.name}</strong>
+                </Link>
+                <span className="meta"> · {r.events ? formatDate(r.events.event_date) : ""} · {Number(r.declared_weight_kg)} kg</span>{" "}
+                <span className={`badge status ${r.status}`}>{STATUS_LABEL[r.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2>Cartel</h2>

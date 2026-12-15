@@ -20,6 +20,7 @@ export default function RecordForm({
     if (state.ok) formRef.current?.reset();
   }, [state]);
 
+  const v = (n: string) => state.values?.[n];
   const err = (n: string) => (state.errors[n] ? <span className="field-error">{state.errors[n]}</span> : null);
 
   return (
@@ -30,12 +31,12 @@ export default function RecordForm({
       <div className="row">
         <label>
           Data *
-          <input type="date" name="fight_date" required />
+          <input type="date" name="fight_date" defaultValue={v("fight_date")} required />
           {err("fight_date")}
         </label>
         <label>
           Nível *
-          <select name="level" defaultValue={defaultLevel}>
+          <select name="level" defaultValue={v("level") ?? defaultLevel}>
             <option value="amador">Amador</option>
             <option value="semipro">Semipro</option>
             <option value="pro">Pro</option>
@@ -43,7 +44,7 @@ export default function RecordForm({
         </label>
         <label>
           Resultado *
-          <select name="result" defaultValue="" required>
+          <select name="result" defaultValue={v("result") ?? ""} required>
             <option value="" disabled>
               Selecione
             </option>
@@ -58,19 +59,19 @@ export default function RecordForm({
       <div className="row">
         <label>
           Adversário *
-          <input name="opponent_name" required />
+          <input name="opponent_name" defaultValue={v("opponent_name")} required />
           {err("opponent_name")}
         </label>
         <label>
           Evento *
-          <input name="event_name" required />
+          <input name="event_name" defaultValue={v("event_name")} required />
           {err("event_name")}
         </label>
       </div>
       <div className="row">
         <label>
           Método
-          <select name="method_id" defaultValue="">
+          <select name="method_id" defaultValue={v("method_id") ?? ""}>
             <option value="">Não informar</option>
             {methods.map((m) => (
               <option key={m.id} value={m.id}>
@@ -81,13 +82,13 @@ export default function RecordForm({
         </label>
         <label>
           Round
-          <input name="end_round" type="number" min={1} max={12} inputMode="numeric" />
+          <input name="end_round" defaultValue={v("end_round")} type="number" min={1} max={12} inputMode="numeric" />
           {err("end_round")}
         </label>
       </div>
       <label>
         Link de prova (vídeo, post oficial, Tapology...)
-        <input name="proof_url" type="url" placeholder="https://" />
+        <input name="proof_url" defaultValue={v("proof_url")} type="url" placeholder="https://" />
         {err("proof_url")}
       </label>
       <button className="btn" disabled={pending}>

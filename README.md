@@ -28,6 +28,7 @@ Passaporte digital do lutador: perfil, cartel por modalidade e nível, tempo de 
 ```
 supabase/
   migrations/…_schema_inicial.sql   tabelas, trigger do cartel, RLS e buckets
+  migrations/…_organizador.sql      regras de inscrição, snapshot, permissões de status
   seed.sql                          muay thai: níveis, métodos de vitória, categorias
   templates/magic_link.html         e-mail com código de acesso
   config.toml                       Supabase local
@@ -40,12 +41,16 @@ src/
     entrar/                         login por código no e-mail
     auth/callback, auth/sair        link mágico e logout
     cadastro/                       criar/editar passaporte + fotos
-    painel/                         painel do atleta + lutas
+    painel/                         painel do atleta + lutas + inscrições
+    organizador/                    eventos do organizador, criação, inscritos, CSV
+    e/[slug]/                       página pública do evento + inscrição
   lib/
     domain.ts                       tipos, rótulos, cálculo de idade/experiência/cartel
     passport.ts                     busca do passaporte
     validation.ts                   schemas zod (cadastro, luta autodeclarada)
     image.ts                        recorte/compressão das fotos no navegador
+    events.ts                       eventos: categorias, janela de inscrição, datas
+    auth.ts                         sessão + papel (atleta/organizador)
   proxy.ts                          renova a sessão e protege /cadastro e /painel
     supabase/                       clientes server/browser
 ```
@@ -95,6 +100,34 @@ git commit -m "Estrutura inicial do Passaporte de Luta"
 gh repo create passaporte-lutador --private --source=. --push
 ```
 
+## Organizadores
+
+Qualquer pessoa cria conta como **atleta**. Para liberar alguém como **organizador**, rode no
+*SQL Editor* do Supabase (troque o e-mail):
+
+```sql
+update public.profiles set role = 'organizador'
+where id = (select id from auth.users where email = 'organizador@email.com');
+```
+
+Fluxo do organizador:
+
+1. `/organizador` → **Novo evento**: data, local, janela de inscrição, vagas, idade mínima/máxima,
+   níveis aceitos e observações.
+2. Recebe o link `/e/{slug}` para mandar no WhatsApp (a prévia do link mostra nome, data e local).
+3. O atleta abre o link, entra com o e-mail, cria o passaporte (se ainda não tiver) e se inscreve
+   informando nível, peso e categoria (sugerida automaticamente pelo peso).
+4. No painel do evento o organizador filtra por status, nível e categoria, vê cartel, foto, idade,
+   equipe e contatos de emergência, define a categoria e **aprova ou recusa**.
+5. **Baixar planilha (CSV)**: lista dos inscritos para o dia do evento (abre direto no Excel).
+
+Regras garantidas no banco (não dá para burlar pela API):
+
+- janela de inscrição, idade, níveis aceitos e vagas;
+- o **snapshot** do passaporte (cartel, equipe, peso) é gerado pelo banco no momento da inscrição;
+- o atleta só pode cancelar ou reativar a própria inscrição; quem aprova/recusa é o organizador;
+- o organizador só vê dados privados de quem se inscreveu nos eventos dele.
+
 ## Segurança e LGPD
 
 - Dados públicos (`athletes`) separados de dados privados (`athlete_private`, `athlete_documents`).
@@ -122,10 +155,13 @@ Nenhuma coluna nova é necessária:
 - [x] Login sem senha (código de 6 dígitos ou link por e-mail)
 - [x] Cadastro/edição do atleta + fotos (recorte e compressão automáticos no celular)
 - [x] Painel do atleta + cadastro de lutas autodeclaradas (com link de prova)
-- [ ] Criação de evento + link de inscrição
-- [ ] Painel do organizador (lista de inscritos, aprovar/recusar, filtros)
+- [x] Criação de evento + link de inscrição
+- [x] Inscrição do atleta com o passaporte (snapshot gerado no banco)
+- [x] Painel do organizador (inscritos, filtros, aprovar/recusar, categoria, CSV)
 
 **Depois**
+- [ ] Editar evento depois de criado
+- [ ] Avisar o atleta (e-mail/WhatsApp) quando a inscrição for aprovada ou recusada
 - [ ] Montagem do card + lançamento de resultados (o trigger já está pronto)
 - [ ] Matchmaking sugerido (peso, nível, cartel)
 - [ ] Pesagem oficial no dia

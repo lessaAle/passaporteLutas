@@ -1,15 +1,17 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/safe-redirect";
 import AthleteForm, { type AthleteDefaults } from "./athlete-form";
 
 export const metadata = { title: "Meu passaporte" };
 
-export default async function CadastroPage() {
+export default async function CadastroPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar?next=/cadastro");
+  if (!user) redirect(`/entrar?next=${encodeURIComponent(next ? `/cadastro?next=${next}` : "/cadastro")}`);
 
   // Se já existe passaporte, o formulário abre em modo edição
   const { data: athlete } = await supabase
@@ -55,7 +57,7 @@ export default async function CadastroPage() {
     <main className="container">
       <h1>{defaults ? "Editar passaporte" : "Criar meu passaporte"}</h1>
       <p className="meta">Muay thai · Os campos com * são obrigatórios.</p>
-      <AthleteForm defaults={defaults} />
+      <AthleteForm defaults={defaults} next={next ? safeNext(next) : null} />
     </main>
   );
 }

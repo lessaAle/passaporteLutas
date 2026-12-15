@@ -80,3 +80,43 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
 /** Imagens: formatos e tamanho aceitos (iguais aos limites do bucket). */
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+const LEVELS = ["amador", "semipro", "pro"] as const;
+
+/** Criação/edição de evento pelo organizador. */
+export const eventSchema = z
+  .object({
+    name: z.string().trim().min(3, "Informe o nome do evento").max(120),
+    modality_id: z.string().default("muay_thai"),
+    weight_ruleset: z.string().default("pro_libras"),
+    event_date: z.iso.date("Data inválida").refine((d) => d >= today(), "A data já passou"),
+    city: optText(80),
+    state: z.preprocess(blank, z.string().trim().toUpperCase().length(2, "UF com 2 letras").optional()),
+    venue: optText(160),
+    registration_opens: z.preprocess(blank, z.string().optional()),
+    registration_closes: z.preprocess(blank, z.string().optional()),
+    idade_minima: optInt(5, 80, "Idade entre 5 e 80"),
+    idade_maxima: optInt(5, 80, "Idade entre 5 e 80"),
+    vagas: optInt(1, 2000, "Vagas entre 1 e 2000"),
+    niveis: z.array(z.enum(LEVELS)).min(1, "Marque pelo menos um nível"),
+    observacoes: optText(1000),
+  })
+  .superRefine((d, ctx) => {
+    if (d.idade_minima && d.idade_maxima && d.idade_minima > d.idade_maxima)
+      ctx.addIssue({ code: "custom", path: ["idade_maxima"], message: "Menor que a idade mínima" });
+    if (d.registration_opens && d.registration_closes && d.registration_opens > d.registration_closes)
+      ctx.addIssue({ code: "custom", path: ["registration_closes"], message: "Fecha antes de abrir" });
+    if (d.registration_closes && d.registration_closes.slice(0, 10) > d.event_date)
+      ctx.addIssue({ code: "custom", path: ["registration_closes"], message: "Fecha depois do evento" });
+  });
+
+export type EventInput = z.infer<typeof eventSchema>;
+
+/** Inscrição do atleta num evento. */
+export const registrationSchema = z.object({
+  event_id: z.uuid(),
+  level: z.enum(LEVELS, { message: "Selecione o nível" }),
+  declared_weight_kg: z.coerce.number({ message: "Informe o peso" }).min(20, "Peso inválido").max(250, "Peso inválido"),
+  weight_class_id: z.preprocess(blank, z.uuid().optional()),
+  consent_share: z.literal(true, { message: "É preciso autorizar o organizador a ver seus dados" }),
+});

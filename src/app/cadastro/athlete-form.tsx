@@ -34,7 +34,7 @@ export interface AthleteDefaults {
 
 type Photo = { blob: Blob; preview: string } | null;
 
-export default function AthleteForm({ defaults: d }: { defaults: AthleteDefaults | null }) {
+export default function AthleteForm({ defaults: d, next }: { defaults: AthleteDefaults | null; next: string | null }) {
   const router = useRouter();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<string | null>(null);
@@ -112,7 +112,7 @@ export default function AthleteForm({ defaults: d }: { defaults: AthleteDefaults
     }
 
     setStatus("Pronto!");
-    router.push("/painel?salvo=1");
+    router.push(next ?? "/painel?salvo=1");
     router.refresh();
   }
 
