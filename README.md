@@ -64,3 +64,7 @@ Não há variáveis de ambiente nem banco para configurar.
 - Exportar/importar o rascunho (trocar de celular sem perder os dados)
 - Ajuste manual do recorte da foto
 - Modelo de PDF por evento (logo do evento, campos extras)
+
+## Sobre o desenvolvimento
+
+Projeto pessoal de Alexandre Lessa, desenvolvido com auxílio de inteligência artificial na escrita do código.
